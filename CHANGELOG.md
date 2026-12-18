@@ -6,6 +6,35 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 [markdownlint](https://dlaa.me/markdownlint/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.2] - 2026-12-18
+
+### Changed in 1.1.2
+
+No source changes. This release adopts `senzing-commons` 4.0.7 and ships the
+infrastructure changes that followed the repository's move out of
+`senzing-garage`.
+
+- Adopted `senzing-commons` 4.0.7. That release carries no source changes
+  either; it republishes the project metadata, which had still pointed at the
+  old repository on Maven Central.
+- **`spotbugs:check` is now bound to the `verify` phase** rather than
+  `validate`. Bound to `validate` it ran before compilation and therefore
+  analyzed nothing, so the check had been passing vacuously. It now analyzes
+  compiled classes, with `failThreshold` set to `High`. No findings at that
+  threshold were introduced or required fixing here -- SpotBugs reports 5 bug
+  instances for this project and none are High.
+- Project metadata now names the repository's new home over `https`, the
+  vestigial `<distributionManagement>` block is removed, and
+  `<waitMaxTime>7200</waitMaxTime>` is set on the publishing plugin.
+- Workflow maintenance: five organization-process workflows removed, Slack
+  notifications removed, Dependabot auto-merge replaced with a local
+  token-free workflow, and `max-parallel: 2` applied to the macOS matrix,
+  which is capacity constrained and had been dropping jobs.
+- The app-token steps that check out the private `sz-sdk-java` submodule now
+  name `senzing-garage` explicitly rather than deriving the owner from
+  `github.repository_owner`, which resolved to the wrong account after the
+  transfer.
+
 ## [1.1.1] - 2026-12-08
 
 Maintenance release for Senzing 4.6.0. No public API change and no change
