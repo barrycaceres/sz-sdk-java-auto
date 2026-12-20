@@ -19,6 +19,13 @@ This is the **Senzing Java Automatic Core SDK** (`sz-sdk-java-auto`), which exte
 
 This is a "garage project" (experimental/non-production) maintained by Senzing.
 
+The repository now lives at `github.com/barrycaceres/sz-sdk-java-auto`, having
+moved out of the `senzing-garage` organization — use that account for `gh`
+commands. The `sz-sdk-java` and `java-coding-standards` submodules did **not**
+move and are still under `senzing-garage`, so `senzing-garage` references in
+`.gitmodules`, in the workflows' app-token `owner`, and in README/CHANGELOG
+links to those two repos are correct and should be left alone.
+
 ## Build Commands
 
 ### Basic Commands
@@ -121,7 +128,7 @@ Tests are organized in `src/test/java/com/senzing/sdk/core/auto/`:
 - **Environment Variables Required**:
   - `SENZING_PATH` - Path to Senzing installation
   - `SENZING_DEV_LIBRARY_PATH` - Path to development libraries
-- **Test Sources**: Build includes tests from `sz-sdk-java/src/test/java` via `build-helper-maven-plugin`
+- **Test Sources**: Build includes tests from `sz-sdk-java/src/test/java` via `build-helper-maven-plugin` — **that root only**, see "senzing-commons" under Important Constraints
 - **Parallel Execution**: JUnit configured for concurrent class-level execution (see surefire plugin config)
 
 ## Important Constraints
@@ -139,6 +146,33 @@ Tests are organized in `src/test/java/com/senzing/sdk/core/auto/`:
 ### Configuration Refresh Restrictions
 - Cannot specify both an explicit `configId` AND enable configuration refresh
 - Builder will throw `IllegalStateException` if both are provided
+
+### senzing-commons comes from the artifact, not the submodule
+Tests use `com.senzing.util.JsonUtilities`, `SemanticVersion`,
+`com.senzing.io.IOUtilities` and `com.senzing.text.TextUtilities`. These must
+resolve from the test-scoped `com.senzing:senzing-commons` dependency.
+
+`sz-sdk-java` also carries *copies* of those classes, vendored from
+senzing-commons-java under their original `com.senzing.*` packages. They live
+in `sz-sdk-java/src/test-commons/java`, a source root this project
+deliberately does **not** add. Two things must stay true:
+
+- **Do not add `sz-sdk-java/src/test-commons/java`** as a source root. If the
+  copies are compiled here they land in `target/test-classes`, which precedes
+  dependency jars on the classpath, so they silently shadow the artifact —
+  no error, no warning.
+- **Do not drop the `senzing-commons` dependency** as "unused". It is what
+  those imports actually resolve against, and it is what makes drift visible:
+  `sz-sdk-java`'s test sources compile here against the published library, so
+  a divergence between its copies and the release fails the build.
+
+The two versions need not match and currently do not: this project is on
+`4.0.7` while `sz-sdk-java` vendored `4.0.6` (its
+`testing/copied-senzing-commons-sources` FAQ records which). Being ahead is
+fine and is the point — the submodule's test sources compile here against the
+newer release, so an incompatibility would fail this build rather than go
+unnoticed. If that happens, the fix is upstream (refresh the copies), not
+pinning this dependency back.
 
 ### Submodule Dependency
 - `sz-sdk-java` submodule must be initialized: `git submodule update --init --recursive`
@@ -158,7 +192,7 @@ Tests are organized in `src/test/java/com/senzing/sdk/core/auto/`:
 
 - `release`: Enables GPG signing for Maven Central deployment
 - `jacoco`: Enables code coverage reporting
-- `checkstyle`: Enables checkstyle validation with suppressions
+- `checkstyle`: Enables checkstyle validation against the shared config in the `.java-coding-standards` submodule (no project-local suppressions file)
 - `spotbugs`: Enables static analysis including FindSecBugs
 - `java-17` / `java-18+`: Handle Javadoc tag compatibility across Java versions
 
